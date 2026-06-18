@@ -208,6 +208,18 @@
             margin-top: 8px;
         }
 
+        .answer {
+            display: none;
+            color: var(--accent-2);
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .answer.visible {
+            display: block;
+        }
+
         button {
             border: none;
             border-radius: 999px;
@@ -291,6 +303,7 @@
                 <div class="controls">
                     <button class="primary" id="reset-game">Reset Game</button>
                     <button class="secondary" id="clear-selection">Clear Selection</button>
+                    <button class="secondary" id="show-answers">Show Answers</button>
                 </div>
 
                 <div class="message" id="message"></div>
@@ -670,12 +683,14 @@
         const gameTitleEl = document.getElementById("game-title");
         const gameDescriptionEl = document.getElementById("game-description");
         const topicPillEl = document.getElementById("topic-pill");
+        const showAnswersButtonEl = document.getElementById("show-answers");
 
         let currentLessonKey = "module1Lesson1";
         let currentLesson = null;
         let isDragging = false;
         let startCoord = null;
         let foundCount = 0;
+        let answersVisible = false;
 
         function coordKey(row, col) {
             return `${row},${col}`;
@@ -844,11 +859,12 @@
 
             currentLesson.words.forEach((item, index) => {
                 const clue = document.createElement("div");
-                clue.className = "clue";
+                clue.className = `clue ${item.found ? "done" : ""}`;
                 clue.id = `clue-${index}`;
                 clue.innerHTML = `
                     <strong>${index + 1}.</strong> ${item.clue}
                     <div class="hint">Hint: ${item.hint}</div>
+                    <div class="answer ${answersVisible ? "visible" : ""}">Answer: ${item.word}</div>
                 `;
                 cluesEl.appendChild(clue);
             });
@@ -984,6 +1000,21 @@
             }
         }
 
+        function showAnswers() {
+            answersVisible = true;
+            renderClues();
+
+            currentLesson.words.forEach((item, index) => {
+                if (!item.found) {
+                    markFound(item, index);
+                }
+            });
+
+            clearActiveSelection();
+            showAnswersButtonEl.textContent = "Answers Shown";
+            messageEl.textContent = "All answers are now shown on the puzzle.";
+        }
+
         function resetGame() {
             currentLesson.words.forEach((item) => {
                 item.found = false;
@@ -992,9 +1023,11 @@
             foundCount = 0;
             isDragging = false;
             startCoord = null;
+            answersVisible = false;
             messageEl.textContent = "";
             scoreTextEl.textContent = `Words Found: 0 / ${currentLesson.words.length}`;
             scoreHeadingEl.textContent = `Find all ${currentLesson.words.length} answers`;
+            showAnswersButtonEl.textContent = "Show Answers";
             renderClues();
             createGrid();
         }
@@ -1011,6 +1044,7 @@
         }
 
         document.getElementById("reset-game").addEventListener("click", resetGame);
+        showAnswersButtonEl.addEventListener("click", showAnswers);
         document.getElementById("clear-selection").addEventListener("click", () => {
             isDragging = false;
             startCoord = null;
